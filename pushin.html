@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Exemplo de Popup com Pagamento</title>
+    <style>
+    /* Estilos gerais da página para o exemplo */
+    body {
+        font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+        background-color: #f0f2f5;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        height: 100vh;
+        margin: 0;
+    }
+
+    .trigger-button {
+        padding: 12px 25px;
+        font-size: 16px;
+        font-weight: bold;
+        color: white;
+        background-color: #007bff;
+        border: none;
+        border-radius: 8px;
+        cursor: pointer;
+        transition: background-color 0.3s;
+    }
+
+    .trigger-button:hover {
+        background-color: #0056b3;
+    }
+
+    /* --- Estilos do Popup --- */
+
+    .popup-overlay {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background-color: rgba(91, 112, 131, 0.4);
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        z-index: 1000;
+        opacity: 0;
+        visibility: hidden;
+        transition: opacity 0.3s ease, visibility 0.3s ease;
+    }
+
+    .popup-overlay.show {
+        opacity: 1;
+        visibility: visible;
+    }
+
+    .popup-content {
+        background-color: #ffffff;
+        width: 90%;
+        max-width: 380px;
+        border-radius: 16px;
+        box-shadow: 0 5px 20px rgba(0, 0, 0, 0.2);
+        position: relative;
+        overflow: hidden;
+        transform: scale(0.9);
+        transition: transform 0.3s ease;
+    }
+    
+    .popup-overlay.show .popup-content {
+        transform: scale(1);
+    }
+
+    .popup-header {
+        position: relative;
+        height: 100px;
+    }
+
+    .banner-image {
+        width: 100%;
+        height: 100%;
+        background-image: url('banner.jpg');
+        background-size: cover;
+        background-position: center;
+    }
+
+    .profile-pic {
+        width: 80px;
+        height: 80px;
+        border-radius: 50%;
+        border: 4px solid #ffffff;
+        position: absolute;
+        bottom: -40px;
+        left: 20px;
+        z-index: 2;
+        object-fit: cover;
+    }
+
+    .close-button {
+        position: absolute;
+        top: 10px;
+        right: 10px;
+        width: 30px;
+        height: 30px;
+        background-color: rgba(230, 230, 230, 0.8);
+        color: #0f1419;
+        border: none;
+        border-radius: 50%;
+        font-size: 16px;
+        font-weight: 400;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        z-index: 3;
+    }
+
+    .popup-body {
+        padding: 55px 25px 20px 25px; /* Reduzido o padding inferior */
+    }
+
+    .user-info .name-line {
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        font-size: 18px;
+        font-weight: 700;
+        color: #0f1419;
+    }
+    
+    .verified-badge {
+        width: 18px;
+        height: 18px;
+    }
+
+    .user-info .username {
+        font-size: 15px;
+        color: #536471;
+        margin: 2px 0 15px 0; /* Reduzida a margem inferior */
+    }
+    
+    .benefits h3, .payment-section h3 {
+        font-size: 16px;
+        font-weight: 700;
+        margin-bottom: 12px; /* Reduzida a margem inferior */
+        color: #0f1419;
+    }
+    
+    .benefits ul { list-style: none; padding: 0; margin: 0; }
+    .benefits li { 
+        display: flex; 
+        align-items: center; 
+        margin-bottom: 8px; /* Reduzido o espaço entre as linhas */
+        font-size: 15px; 
+        color: #0f1419; 
+    }
+    .check-mark { margin-right: 10px; font-size: 18px; color: #0f1419; }
+    
+    hr { 
+        border: none; 
+        border-top: 1px solid #eff3f4; 
+        margin: 15px 0; /* Reduzido o espaçamento da linha */
+    }
+
+    .promo-timer {
+        text-align: left;
+        font-size: 14px;
+        color: #536471;
+        margin-bottom: 15px; /* Reduzida a margem inferior */
+    }
+
+    .promo-timer #countdown {
+        font-weight: 700;
+        color: #0f1419;
+    }
+    
+    /* --- ESTILOS COMPACTOS PARA A SEÇÃO DE PAGAMENTO --- */
+    .pix-code-container {
+        background-color: #f7f9f9;
+        border: 1px solid #cfd9de;
+        border-radius: 8px;
+        padding: 12px; /* Reduzido o preenchimento */
+        margin-bottom: 12px; /* Reduzida a margem inferior */
+        text-align: center;
+    }
+
+    #pixCode {
+        font-family: 'Courier New', Courier, monospace;
+        font-size: 14px;
+        color: #333;
+        word-wrap: break-word;
+        margin: 0;
+    }
+
+    .action-button {
+        width: 100%;
+        padding: 12px; /* Reduzido o preenchimento (botões mais baixos) */
+        border: none;
+        border-radius: 8px;
+        font-size: 16px;
+        font-weight: 700;
+        cursor: pointer;
+        transition: background-color 0.3s;
+        margin-bottom: 8px; /* Reduzido o espaço entre os botões */
+    }
+
+    .copy-button {
+        background-color: #f47b20;
+        color: white;
+    }
+    .copy-button:hover { background-color: #e06c17; }
+
+    .verify-button {
+        background-color: #e7e9ea;
+        color: #0f1419;
+    }
+    .verify-button:hover { background-color: #d1d4d6; }
+</style>
+</head>
+<body>
+
+    <button class="trigger-button" id="openPopupBtn">Abrir Popup</button>
+
+    <div class="popup-overlay" id="popupOverlay">
+        <div class="popup-content">
+            <button class="close-button" id="closePopupBtn">X</button>
+            
+            <header class="popup-header">
+                <div class="banner-image"></div>
+                <img src="image.jpg" alt="Foto do Modelo" class="profile-pic">
+            </header>
+
+            <main class="popup-body">
+                <div class="user-info">
+                    <div class="name-line">
+                        <span>Modelo Aqui</span>
+                        <svg class="verified-badge" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path fill-rule="evenodd" clip-rule="evenodd" d="M12 21.5C17.2467 21.5 21.5 17.2467 21.5 12C21.5 6.75329 17.2467 2.5 12 2.5C6.75329 2.5 2.5 6.75329 2.5 12C2.5 17.2467 6.75329 21.5 12 21.5ZM10.5193 15.4293L16.4801 9.46852L15.4293 8.41775L10.5193 13.3277L8.57077 11.3792L7.51999 12.4299L10.5193 15.4293Z" fill="#1DA1F2"/></svg>
+                    </div>
+                    <p class="username">@nomedamodelo</p>
+                </div>
+
+                <section class="benefits">
+                    <h3>Benefícios exclusivos</h3>
+                    <ul>
+                        <li><span class="check-mark">✔</span><span>Acesso ao conteúdo</span></li>
+                        <li><span class="check-mark">✔</span><span>Chat exclusivo com o criador</span></li>
+                        <li><span class="check-mark">✔</span><span>Cancele a qualquer hora</span></li>
+                    </ul>
+                </section>
+                
+                <hr>
+                
+                <section class="payment-section">
+                    <h3>Efetue o pagamento para continuar</h3>
+                    <p class="promo-timer">Preço Promocional termina em <span id="countdown">09:00</span></p>
+                    
+                    <div class="pix-code-container">
+                        <code id="pixCode">Gerando código PIX...</code>
+                    </div>
+
+                    <button class="action-button copy-button" onclick="copiarPix()">Copiar Código PIX</button>
+                    <button class="action-button verify-button" onclick="verificarPagamentoManual()">Já paguei</button>
+                </section>
+            </main>
+        </div>
+    </div>
+
+    <script>
+        // Variáveis globais para o popup e pagamento
+        const popupOverlay = document.getElementById('popupOverlay');
+        const openPopupBtn = document.getElementById('openPopupBtn');
+        const closePopupBtn = document.getElementById('closePopupBtn');
+        const countdownElement = document.getElementById('countdown');
+        let timerInterval;
+        let transactionId = null;
+
+        // --- Funções da API PushinPay ---
+        async function criarPagamento() {
+            // Mostra o status de carregamento
+            document.getElementById("pixCode").innerText = "Gerando código PIX...";
+            
+            try {
+                const resposta = await fetch("https://api.pushinpay.com.br/api/pix/cashIn", {
+                    method: "POST",
+                    headers: {
+                        "Authorization": "Bearer 44387|rvXjGxDSzdMLL6fzSDe7Q0LPdVkHEdbfdsEsFr6n184b5cc6", // ATENÇÃO: Chave de API de exemplo
+                        "Accept": "application/json",
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify({
+                        value: 1990, // Valor em centavos (R$ 19,90)
+                        webhook_url: "https://giovannaoliveira.site/api/payment_webhook.php"
+                    })
+                });
+
+                if (!resposta.ok) {
+                   throw new Error('Falha ao gerar o código PIX.');
+                }
+
+                const dados = await resposta.json();
+                transactionId = dados.id;
+                document.getElementById("pixCode").innerText = dados.qr_code;
+            } catch (error) {
+                document.getElementById("pixCode").innerText = "Erro ao gerar código.";
+                console.error("Erro na API PushinPay:", error);
+            }
+        }
+
+        async function verificarPagamentoManual() {
+            if (!transactionId) {
+                alert("⚠️ Primeiro gere um código PIX.");
+                return;
+            }
+            try {
+                const resposta = await fetch(`https://api.pushinpay.com.br/api/transactions/${transactionId}`, {
+                    method: "GET",
+                    headers: {
+                        "Authorization": "Bearer 44387|rvXjGxDSzdMLL6fzSDe7Q0LPdVkHEdbfdsEsFr6n184b5cc6",
+                        "Accept": "application/json",
+                        "Content-Type": "application/json"
+                    }
+                });
+
+                if (resposta.status === 404) {
+                    alert("⚠️ Pagamento não encontrado. Tente novamente em instantes.");
+                    return;
+                }
+
+                const dados = await resposta.json();
+                if (dados.status && dados.status.toLowerCase() === "paid") {
+                    alert("✅ Pagamento confirmado! Redirecionando...");
+                    window.location.href = "/sucesso.html"; // Página de sucesso
+                } else if (dados.status && dados.status.toLowerCase() === "expired") {
+                    alert("⚠️ Este pagamento expirou. Por favor, gere um novo.");
+                } else {
+                    alert("⚠️ Pagamento não foi efetuado ainda. Por favor, aguarde um pouco e tente novamente.");
+                }
+            } catch (err) {
+                alert("Erro ao verificar o pagamento. Tente novamente.");
+            }
+        }
+
+        function copiarPix() {
+            const codigo = document.getElementById("pixCode").innerText;
+            if (codigo && codigo !== "Gerando código PIX..." && codigo !== "Erro ao gerar código.") {
+                navigator.clipboard.writeText(codigo).then(() => {
+                    alert("Código PIX copiado com sucesso!");
+                });
+            } else {
+                alert("Não há um código PIX válido para copiar.");
+            }
+        }
+
+        // --- Funções de Controle do Popup ---
+        function openPopup() {
+            popupOverlay.classList.add('show');
+            // Gera um novo código PIX apenas se ainda não houver um na sessão atual
+            if (!transactionId) {
+                criarPagamento();
+            }
+        }
+
+        function closePopup() {
+            popupOverlay.classList.remove('show');
+        }
+        
+        function startTimer(duration, display) {
+            let timer = duration, minutes, seconds;
+            clearInterval(timerInterval);
+            timerInterval = setInterval(function () {
+                minutes = parseInt(timer / 60, 10);
+                seconds = parseInt(timer % 60, 10);
+                minutes = minutes < 10 ? "0" + minutes : minutes;
+                seconds = seconds < 10 ? "0" + seconds : seconds;
+                display.textContent = minutes + ":" + seconds;
+                if (--timer < 0) {
+                    clearInterval(timerInterval);
+                    display.textContent = "Expirado";
+                }
+            }, 1000);
+        }
+
+        // --- Event Listeners ---
+        document.addEventListener('DOMContentLoaded', function() {
+            const nineMinutes = 60 * 9;
+            startTimer(nineMinutes, countdownElement);
+
+            openPopupBtn.addEventListener('click', openPopup);
+            closePopupBtn.addEventListener('click', closePopup);
+            
+            popupOverlay.addEventListener('click', function(event) {
+                if (event.target === popupOverlay) {
+                    closePopup();
+                }
+            });
+            
+            document.addEventListener('keydown', function(event) {
+                if (event.key === 'Escape') {
+                    closePopup();
+                }
+            });
+        });
+    </script>
+</body>
+</html>
